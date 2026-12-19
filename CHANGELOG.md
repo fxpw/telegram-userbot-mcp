@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-- Publish the verified GitHub release archive to npmjs and support retries by release tag.
+- Publish the verified GitHub release archive to npmjs, with release-tag retries and staging when a maintainer must approve with 2FA.
 
 ## [0.1.2]
 
