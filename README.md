@@ -91,24 +91,13 @@ You can also install the same archive with `npm install --global "$package_url"`
 
 Install Docker and start its engine. Use the config directory from [Account setup](#account-setup) for login and subsequent MCP runs.
 
-Pull the versioned image from GitHub Container Registry. Docker selects the AMD64 or ARM64 image for your platform.
+Pull the public image from GitHub Container Registry. Docker selects the AMD64 or ARM64 image for your platform.
+
+On Linux, WSL or macOS:
 
 ```sh
-docker pull ghcr.io/fxpw/telegram-userbot-mcp:0.1.3
-```
-
-Use `ghcr.io/fxpw/telegram-userbot-mcp:0.1.3` as the image name in the login and MCP commands below. The release archives are also available for offline installation.
-
-On Linux, WSL or macOS, download an image built by GitHub Actions. Choose `amd64` for Intel/AMD or `arm64` for Apple Silicon and ARM machines.
-
-```sh
-version=0.1.3
-arch=amd64
-image="telegram-userbot-mcp:$version"
-archive="telegram-userbot-mcp-$version-linux-$arch.tar.gz"
-release_url="https://github.com/fxpw/telegram-userbot-mcp/releases/download/v$version"
-curl -fLO "$release_url/$archive"
-docker load --input "$archive"
+image=ghcr.io/fxpw/telegram-userbot-mcp:0.1.3
+docker pull "$image"
 
 docker run --rm -it --user "$(id -u):$(id -g)" \
   --mount "type=bind,src=$config_dir,dst=/data" "$image" login
@@ -121,20 +110,17 @@ codex mcp add telegram-userbot -- \
 On Windows PowerShell with Docker Desktop in Linux container mode:
 
 ```powershell
-$version = '0.1.3'
-$arch = 'amd64'
-$image = "telegram-userbot-mcp:$version"
-$archive = "telegram-userbot-mcp-$version-linux-$arch.tar.gz"
-$url = "https://github.com/fxpw/telegram-userbot-mcp/releases/download/v$version/$archive"
-Invoke-WebRequest -Uri $url -OutFile $archive
-docker load --input $archive
+$image = 'ghcr.io/fxpw/telegram-userbot-mcp:0.1.3'
+docker pull $image
 docker run --rm -it --mount "type=bind,src=$configDir,dst=/data" $image login
 codex mcp add telegram-userbot -- docker run --rm -i --mount "type=bind,src=$configDir,dst=/data" $image
 ```
 
 For other MCP clients, use `docker` as the command and pass the same `run` arguments, with the absolute host config path. Login uses `-it`. MCP uses `-i` and the client starts the container on demand over stdio.
 
-The [release](https://github.com/fxpw/telegram-userbot-mcp/releases/tag/v0.1.3) also includes `SHA256SUMS`. To verify a downloaded file, compare its hash using `sha256sum`, `shasum -a 256` on macOS, or `Get-FileHash -Algorithm SHA256` on Windows.
+### Install from an archive
+
+For an offline setup, download the matching Docker archive from [GitHub Releases](https://github.com/fxpw/telegram-userbot-mcp/releases/tag/v0.1.3). Choose `amd64` for Intel/AMD or `arm64` for Apple Silicon and ARM machines. Load it with `docker load --input <archive>` and use the loaded tag `telegram-userbot-mcp:0.1.3` in the commands above. To verify the file against the release's `SHA256SUMS`, use `sha256sum`, `shasum -a 256` on macOS, or `Get-FileHash -Algorithm SHA256` on Windows.
 
 ## Tools
 
