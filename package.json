@@ -3,7 +3,10 @@
   "version": "0.1.2",
   "description": "MCP server for a Telegram user account: chat history, search, messages and attachments",
   "license": "MIT",
-  "repository": "github:fxpw/telegram-userbot-mcp",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fxpw/telegram-userbot-mcp.git"
+  },
   "keywords": ["mcp", "telegram", "userbot", "mtproto", "gramjs"],
   "engines": { "node": ">=22.12" },
   "bin": { "telegram-userbot-mcp": "dist/cli.js" },

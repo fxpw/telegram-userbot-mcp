@@ -33,7 +33,14 @@ TELEGRAM_ALLOW_WRITE=false
 
 ## Quick start with npm
 
-Install Node.js 22.12 or newer and run the interactive login once. Enter your phone number, the login code Telegram sends you, and your two-step verification password if enabled.
+With Node.js 22.12 or newer, run the interactive login once. The published package can be started directly from npmjs:
+
+```sh
+npx --yes @fxpw/telegram-userbot-mcp@0.1.2 login
+codex mcp add telegram-userbot -- npx --yes @fxpw/telegram-userbot-mcp@0.1.2
+```
+
+To use the GitHub release archive, run the equivalent commands below. Enter your phone number, the login code Telegram sends you, and your two-step verification password if enabled.
 
 ```sh
 package_url='https://github.com/fxpw/telegram-userbot-mcp/releases/download/v0.1.2/telegram-userbot-mcp-0.1.2.tgz'
@@ -151,6 +158,8 @@ npm pack
 
 Alternatively, run `docker build -t telegram-userbot-mcp:0.1.2 .` from the checkout.
 
-GitHub Actions typechecks and packages the CLI, builds and runs both Docker images, and publishes version tags to GitHub Releases. To release a new version, update `package.json`, `package-lock.json`, examples, and the changelog, then push a matching `v<version>` tag. To publish the same npm archive to npmjs, configure the repository Actions secret `NPM_TOKEN` with permission to publish the `@fxpw` scope. To retry npmjs publication for an existing GitHub release, run the **Build and release** workflow on the default branch and enter its tag in the `release_tag` field. If npmjs requires two-factor verification, the workflow stages the archive for a maintainer to review and approve in [Staged Packages](https://docs.npmjs.com/staged-publishing/).
+GitHub Actions typechecks and packages the CLI, attaches it to GitHub Releases, and publishes it to npmjs through [Trusted Publishing](https://docs.npmjs.com/trusted-publishers/). To release a new version, update `package.json`, `package-lock.json`, examples, and the changelog, then push a matching `v<version>` tag. To verify npm Trusted Publishing against an existing release, run **Build and release** on the default branch and enter its tag in the `release_tag` field. The run checks the published archive and the npm OIDC token exchange.
+
+Docker builds are paused by default. Set the repository Actions variable `BUILD_DOCKER` to `true` to build AMD64 and ARM64 images and include them in future GitHub releases.
 
 The tool names and Telegram integration are based on the Workspace Telegram userbot. The standalone package owns its Telegram connection and uses a local session file.

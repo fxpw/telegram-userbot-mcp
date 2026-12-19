@@ -2,7 +2,8 @@
 
 ## [Unreleased]
 
-- Publish the verified GitHub release archive to npmjs, with release-tag retries and staging when a maintainer must approve with 2FA.
+- Publish to npmjs using GitHub Actions OIDC and verify the npm identity against an existing release.
+- Pause Docker builds by default until the repository enables them.
 
 ## [0.1.2]
 
