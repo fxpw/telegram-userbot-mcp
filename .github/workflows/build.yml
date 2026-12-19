@@ -6,6 +6,11 @@ on:
     branches: [main]
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Published release tag to send to npmjs (leave empty for a full build)
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -17,6 +22,7 @@ concurrency:
 jobs:
   npm:
     name: Build npm package
+    if: inputs.release_tag == ''
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -47,6 +53,7 @@ jobs:
 
   docker:
     name: Build Docker image (${{ matrix.arch }})
+    if: inputs.release_tag == ''
     strategy:
       matrix:
         include:
@@ -110,12 +117,25 @@ jobs:
   npmjs:
     name: Publish to npmjs
     needs: [release]
+    if: >-
+      always() && !cancelled() && (needs.release.result == 'success' ||
+      (github.event_name == 'workflow_dispatch' &&
+      github.ref_name == github.event.repository.default_branch && inputs.release_tag != ''))
     runs-on: ubuntu-24.04
+    env:
+      RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
     steps:
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
-        with:
-          name: build-npm
-          path: artifact
+      - name: Download the published archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft')" = false
+          mkdir artifact
+          cd artifact
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern "telegram-userbot-mcp-${RELEASE_TAG#v}.tgz" --pattern SHA256SUMS
+          sha256sum --check --ignore-missing SHA256SUMS
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '22'
@@ -128,13 +148,17 @@ jobs:
             echo "::notice::npmjs publication skipped because NPM_TOKEN is not configured."
             exit 0
           fi
-          archive=artifact/telegram-userbot-mcp.tgz
-          version="${GITHUB_REF_NAME#v}"
-          published_integrity="$(npm view "@fxpw/telegram-userbot-mcp@$version" dist.integrity || true)"
-          if [[ -n "$published_integrity" ]]; then
-            local_integrity="sha512-$(openssl dgst -sha512 -binary "$archive" | openssl base64 -A)"
-            test "$published_integrity" = "$local_integrity"
-            echo "This archive is already on npmjs"
-            exit 0
-          fi
-          npm publish "$archive" --access public
+          version="${RELEASE_TAG#v}"
+          archive="$PWD/artifact/telegram-userbot-mcp-$version.tgz"
+          status="$(curl -sS -w '%{http_code}' --output "$RUNNER_TEMP/npm-version.json" \
+            "https://registry.npmjs.org/@fxpw%2ftelegram-userbot-mcp/$version")"
+          case "$status" in
+            200)
+              published_integrity="$(jq -er '.dist.integrity' "$RUNNER_TEMP/npm-version.json")"
+              local_integrity="sha512-$(openssl dgst -sha512 -binary "$archive" | openssl base64 -A)"
+              test "$published_integrity" = "$local_integrity"
+              echo "This archive is already on npmjs"
+              ;;
+            404) npm publish "$archive" --access public --ignore-scripts ;;
+            *) echo "::error::npmjs version lookup returned HTTP $status."; exit 1 ;;
+          esac

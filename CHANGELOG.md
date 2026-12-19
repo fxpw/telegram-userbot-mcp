@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Publish the verified GitHub release archive to npmjs and support retries by release tag.
+
 ## [0.1.2]
 
 - Build and verify the npm package and AMD64/ARM64 Docker images in GitHub Actions, with public release downloads and checksums.
