@@ -36,7 +36,7 @@ TELEGRAM_ALLOW_WRITE=false
 Install Node.js 22.12 or newer and run the interactive login once. Enter your phone number, the login code Telegram sends you, and your two-step verification password if enabled.
 
 ```sh
-package_url='https://github.com/fxpw/telegram-userbot-mcp/releases/download/v0.1.1/telegram-userbot-mcp-0.1.1.tgz'
+package_url='https://github.com/fxpw/telegram-userbot-mcp/releases/download/v0.1.2/telegram-userbot-mcp-0.1.2.tgz'
 npx --yes --package="$package_url" -- telegram-userbot-mcp login
 ```
 
@@ -49,7 +49,7 @@ codex mcp add telegram-userbot -- npx --yes --package="$package_url" -- telegram
 On Windows PowerShell, run login and configure Codex with these commands:
 
 ```powershell
-$packageUrl = 'https://github.com/fxpw/telegram-userbot-mcp/releases/download/v0.1.1/telegram-userbot-mcp-0.1.1.tgz'
+$packageUrl = 'https://github.com/fxpw/telegram-userbot-mcp/releases/download/v0.1.2/telegram-userbot-mcp-0.1.2.tgz'
 npx.cmd --yes "--package=$packageUrl" -- telegram-userbot-mcp login
 codex mcp add telegram-userbot -- cmd.exe /d /c npx --yes "--package=$packageUrl" -- telegram-userbot-mcp
 ```
@@ -63,7 +63,7 @@ For clients with an `mcpServers` JSON configuration:
       "command": "npx",
       "args": [
         "--yes",
-        "--package=https://github.com/fxpw/telegram-userbot-mcp/releases/download/v0.1.1/telegram-userbot-mcp-0.1.1.tgz",
+        "--package=https://github.com/fxpw/telegram-userbot-mcp/releases/download/v0.1.2/telegram-userbot-mcp-0.1.2.tgz",
         "--",
         "telegram-userbot-mcp"
       ]
@@ -81,7 +81,7 @@ Install Docker and start its engine. Use the config directory from [Account setu
 On Linux, WSL or macOS, download an image built by GitHub Actions. Choose `amd64` for Intel/AMD or `arm64` for Apple Silicon and ARM machines.
 
 ```sh
-version=0.1.1
+version=0.1.2
 arch=amd64
 image="telegram-userbot-mcp:$version"
 archive="telegram-userbot-mcp-$version-linux-$arch.tar.gz"
@@ -100,7 +100,7 @@ codex mcp add telegram-userbot -- \
 On Windows PowerShell with Docker Desktop in Linux container mode:
 
 ```powershell
-$version = '0.1.1'
+$version = '0.1.2'
 $arch = 'amd64'
 $image = "telegram-userbot-mcp:$version"
 $archive = "telegram-userbot-mcp-$version-linux-$arch.tar.gz"
@@ -113,7 +113,7 @@ codex mcp add telegram-userbot -- docker run --rm -i --mount "type=bind,src=$con
 
 For other MCP clients, use `docker` as the command and pass the same `run` arguments, with the absolute host config path. Login uses `-it`. MCP uses `-i` and the client starts the container on demand over stdio.
 
-The [release](https://github.com/fxpw/telegram-userbot-mcp/releases/tag/v0.1.1) also includes `SHA256SUMS`. To verify a downloaded file, compare its hash using `sha256sum`, `shasum -a 256` on macOS, or `Get-FileHash -Algorithm SHA256` on Windows.
+The [release](https://github.com/fxpw/telegram-userbot-mcp/releases/tag/v0.1.2) also includes `SHA256SUMS`. To verify a downloaded file, compare its hash using `sha256sum`, `shasum -a 256` on macOS, or `Get-FileHash -Algorithm SHA256` on Windows.
 
 ## Tools
 
@@ -149,7 +149,7 @@ npm run typecheck
 npm pack
 ```
 
-Alternatively, run `docker build -t telegram-userbot-mcp:0.1.1 .` from the checkout.
+Alternatively, run `docker build -t telegram-userbot-mcp:0.1.2 .` from the checkout.
 
 GitHub Actions typechecks and packages the CLI, builds and runs both Docker images, and publishes version tags to GitHub Releases. To release a new version, update `package.json`, `package-lock.json`, examples, and the changelog, then push a matching `v<version>` tag. To publish the same npm archive to npmjs, configure the repository Actions secret `NPM_TOKEN` with permission to publish the `@fxpw` scope. The GitHub release is available independently.
 
