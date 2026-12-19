@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Publish the tested AMD64 and ARM64 release images as a single multi-platform tag in GitHub Container Registry.
+
 ## [0.1.3]
 
 - Start Telegram sign-in from MCP through a one-time Russian-language browser form with password visibility and retry.

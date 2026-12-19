@@ -1,0 +1,72 @@
+name: Publish Docker images to GHCR
+
+on:
+  workflow_call:
+    inputs:
+      release_tag:
+        description: GitHub release tag containing both Docker archives
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: GitHub release tag containing both Docker archives
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: ghcr-${{ github.repository }}-${{ inputs.release_tag }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      RELEASE_TAG: ${{ inputs.release_tag }}
+    steps:
+      - name: Fetch and verify the release Docker archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft')" = false
+          mkdir images
+          cd images
+          version="${RELEASE_TAG#v}"
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern "telegram-userbot-mcp-$version-linux-*.tar.gz" --pattern SHA256SUMS
+          sha256sum --check --ignore-missing SHA256SUMS
+
+      - name: Push the AMD64 and ARM64 images and the combined tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: images
+        run: |
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          version="${RELEASE_TAG#v}"
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          sources=()
+          for arch in amd64 arm64; do
+            docker load --input "telegram-userbot-mcp-$version-linux-$arch.tar.gz"
+            test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "telegram-userbot-mcp:$version")" = "linux/$arch"
+            ref="$image:$version-$arch"
+            docker tag "telegram-userbot-mcp:$version" "$ref"
+            docker push "$ref"
+            sources+=("$ref")
+          done
+          docker buildx imagetools create --tag "$image:$version" "${sources[@]}"
+          docker buildx imagetools inspect --raw "$image:$version" |
+            jq -e '[.manifests[].platform | .os + "/" + .architecture] | sort == ["linux/amd64", "linux/arm64"]'
+
+      - name: Log out of GHCR
+        if: always()
+        run: docker logout ghcr.io

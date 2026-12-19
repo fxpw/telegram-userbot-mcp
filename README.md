@@ -91,6 +91,14 @@ You can also install the same archive with `npm install --global "$package_url"`
 
 Install Docker and start its engine. Use the config directory from [Account setup](#account-setup) for login and subsequent MCP runs.
 
+Pull the versioned image from GitHub Container Registry. Docker selects the AMD64 or ARM64 image for your platform.
+
+```sh
+docker pull ghcr.io/fxpw/telegram-userbot-mcp:0.1.3
+```
+
+Use `ghcr.io/fxpw/telegram-userbot-mcp:0.1.3` as the image name in the login and MCP commands below. The release archives are also available for offline installation.
+
 On Linux, WSL or macOS, download an image built by GitHub Actions. Choose `amd64` for Intel/AMD or `arm64` for Apple Silicon and ARM machines.
 
 ```sh
@@ -167,6 +175,6 @@ Alternatively, run `docker build -t telegram-userbot-mcp:0.1.3 .` from the check
 
 GitHub Actions typechecks and packages the CLI, attaches it to GitHub Releases, and publishes it to npmjs through [Trusted Publishing](https://docs.npmjs.com/trusted-publishers/). To release a new version, update `package.json`, `package-lock.json`, examples, and the changelog, then push a matching `v<version>` tag. To verify npm Trusted Publishing against an existing release, run **Build and release** on the default branch and enter its tag in the `release_tag` field. The run checks the published archive and the npm OIDC token exchange.
 
-Docker builds are paused by default. Set the repository Actions variable `BUILD_DOCKER` to `true` to build AMD64 and ARM64 images and include them in future GitHub releases.
+Docker builds are paused by default. Set the repository Actions variable `BUILD_DOCKER` to `true` to build AMD64 and ARM64 images, include them in GitHub Releases, and publish a multi-platform version tag to GHCR. To publish the Docker archives from an existing release to GHCR, run **Publish Docker images to GHCR** and provide its `release_tag`. For the first publish in a namespace, set the container package visibility to **Public** in GitHub Package settings to enable anonymous pulls.
 
 The tool names and Telegram integration are based on the Workspace Telegram userbot. The standalone package owns its Telegram connection and uses a local session file.

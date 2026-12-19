@@ -182,3 +182,14 @@ jobs:
             404) npm publish "$archive" --access public --ignore-scripts ;;
             *) echo "::error::npmjs version lookup returned HTTP $status."; exit 1 ;;
           esac
+
+  ghcr:
+    name: Publish Docker images to GHCR
+    needs: [release]
+    if: needs.release.result == 'success' && vars.BUILD_DOCKER == 'true'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/ghcr.yml
+    with:
+      release_tag: ${{ github.ref_name }}
