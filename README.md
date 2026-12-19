@@ -42,14 +42,14 @@ The browser link binds to `127.0.0.1` on the MCP host. For Docker on Linux, add 
 With Node.js 22.12 or newer, run the interactive login once. The published package can be started directly from npmjs:
 
 ```sh
-npx --yes @fxpw/telegram-userbot-mcp@0.1.2 login
-codex mcp add telegram-userbot -- npx --yes @fxpw/telegram-userbot-mcp@0.1.2
+npx --yes @fxpw/telegram-userbot-mcp@0.1.3 login
+codex mcp add telegram-userbot -- npx --yes @fxpw/telegram-userbot-mcp@0.1.3
 ```
 
 To use the GitHub release archive, run the equivalent commands below. Enter your phone number, the login code Telegram sends you, and your two-step verification password if enabled.
 
 ```sh
-package_url='https://github.com/fxpw/telegram-userbot-mcp/releases/download/v0.1.2/telegram-userbot-mcp-0.1.2.tgz'
+package_url='https://github.com/fxpw/telegram-userbot-mcp/releases/download/v0.1.3/telegram-userbot-mcp-0.1.3.tgz'
 npx --yes --package="$package_url" -- telegram-userbot-mcp login
 ```
 
@@ -62,7 +62,7 @@ codex mcp add telegram-userbot -- npx --yes --package="$package_url" -- telegram
 On Windows PowerShell, run login and configure Codex with these commands:
 
 ```powershell
-$packageUrl = 'https://github.com/fxpw/telegram-userbot-mcp/releases/download/v0.1.2/telegram-userbot-mcp-0.1.2.tgz'
+$packageUrl = 'https://github.com/fxpw/telegram-userbot-mcp/releases/download/v0.1.3/telegram-userbot-mcp-0.1.3.tgz'
 npx.cmd --yes "--package=$packageUrl" -- telegram-userbot-mcp login
 codex mcp add telegram-userbot -- cmd.exe /d /c npx --yes "--package=$packageUrl" -- telegram-userbot-mcp
 ```
@@ -76,7 +76,7 @@ For clients with an `mcpServers` JSON configuration:
       "command": "npx",
       "args": [
         "--yes",
-        "--package=https://github.com/fxpw/telegram-userbot-mcp/releases/download/v0.1.2/telegram-userbot-mcp-0.1.2.tgz",
+        "--package=https://github.com/fxpw/telegram-userbot-mcp/releases/download/v0.1.3/telegram-userbot-mcp-0.1.3.tgz",
         "--",
         "telegram-userbot-mcp"
       ]
@@ -94,7 +94,7 @@ Install Docker and start its engine. Use the config directory from [Account setu
 On Linux, WSL or macOS, download an image built by GitHub Actions. Choose `amd64` for Intel/AMD or `arm64` for Apple Silicon and ARM machines.
 
 ```sh
-version=0.1.2
+version=0.1.3
 arch=amd64
 image="telegram-userbot-mcp:$version"
 archive="telegram-userbot-mcp-$version-linux-$arch.tar.gz"
@@ -113,7 +113,7 @@ codex mcp add telegram-userbot -- \
 On Windows PowerShell with Docker Desktop in Linux container mode:
 
 ```powershell
-$version = '0.1.2'
+$version = '0.1.3'
 $arch = 'amd64'
 $image = "telegram-userbot-mcp:$version"
 $archive = "telegram-userbot-mcp-$version-linux-$arch.tar.gz"
@@ -126,7 +126,7 @@ codex mcp add telegram-userbot -- docker run --rm -i --mount "type=bind,src=$con
 
 For other MCP clients, use `docker` as the command and pass the same `run` arguments, with the absolute host config path. Login uses `-it`. MCP uses `-i` and the client starts the container on demand over stdio.
 
-The [release](https://github.com/fxpw/telegram-userbot-mcp/releases/tag/v0.1.2) also includes `SHA256SUMS`. To verify a downloaded file, compare its hash using `sha256sum`, `shasum -a 256` on macOS, or `Get-FileHash -Algorithm SHA256` on Windows.
+The [release](https://github.com/fxpw/telegram-userbot-mcp/releases/tag/v0.1.3) also includes `SHA256SUMS`. To verify a downloaded file, compare its hash using `sha256sum`, `shasum -a 256` on macOS, or `Get-FileHash -Algorithm SHA256` on Windows.
 
 ## Tools
 
@@ -163,7 +163,7 @@ npm run typecheck
 npm pack
 ```
 
-Alternatively, run `docker build -t telegram-userbot-mcp:0.1.2 .` from the checkout.
+Alternatively, run `docker build -t telegram-userbot-mcp:0.1.3 .` from the checkout.
 
 GitHub Actions typechecks and packages the CLI, attaches it to GitHub Releases, and publishes it to npmjs through [Trusted Publishing](https://docs.npmjs.com/trusted-publishers/). To release a new version, update `package.json`, `package-lock.json`, examples, and the changelog, then push a matching `v<version>` tag. To verify npm Trusted Publishing against an existing release, run **Build and release** on the default branch and enter its tag in the `release_tag` field. The run checks the published archive and the npm OIDC token exchange.
 
