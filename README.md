@@ -31,6 +31,12 @@ TELEGRAM_API_HASH=your_api_hash
 TELEGRAM_ALLOW_WRITE=false
 ```
 
+## Sign in from the agent
+
+Ask your MCP agent to call `telegram_start_login` and open the one-time link in your local browser. Enter the phone, Telegram code and two-step password when prompted. The flow expires after five minutes. Set `TELEGRAM_LOGIN_PHONE` in the local `.env` to skip typing the phone number. The credentials go directly to the local sign-in server and stay out of MCP messages. When the page confirms sign-in, ask the agent to call `telegram_status`.
+
+The browser link binds to `127.0.0.1` on the MCP host. For Docker on Linux, add `--network host` to the MCP launch command to reach the link. Docker Desktop requires host networking to be enabled for this option. The terminal login commands below also work with the default Docker network.
+
 ## Quick start with npm
 
 With Node.js 22.12 or newer, run the interactive login once. The published package can be started directly from npmjs:
@@ -126,6 +132,7 @@ The [release](https://github.com/fxpw/telegram-userbot-mcp/releases/tag/v0.1.2) 
 
 | Tool | What it does |
 | --- | --- |
+| `telegram_start_login` | Start sign-in in a local browser and return a one-time link. |
 | `telegram_status` | Check the account connection and report the Telegram user ID. |
 | `telegram_list_chats` | List recent chats, including the archive when requested. |
 | `telegram_list_messages` | Read chat history with paging. |

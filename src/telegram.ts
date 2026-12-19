@@ -4,12 +4,12 @@ import { Logger, LogLevel } from 'telegram/extensions/Logger';
 import { StringSession } from 'telegram/sessions';
 import { sessionPath, telegramCredentials } from './config';
 
-export function createClient(session: StringSession) {
+export function createClient(session: StringSession, requestRetries = 1) {
 	const { apiId, apiHash } = telegramCredentials();
 	return new TelegramClient(session, apiId, apiHash, {
 		baseLogger: new Logger(LogLevel.NONE),
 		connectionRetries: 2,
-		requestRetries: 1,
+		requestRetries,
 		floodSleepThreshold: 0,
 	});
 }
@@ -27,7 +27,7 @@ export function createTelegramConnection() {
 					session = (await readFile(sessionPath, 'utf8')).trim();
 				} catch (error) {
 					if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-					throw new Error('Telegram session is missing. Run telegram-userbot-mcp login first.');
+					throw new Error('Telegram session is missing. Call telegram_start_login or run telegram-userbot-mcp login.');
 				}
 				if (!session) throw new Error('Telegram session is empty. Run telegram-userbot-mcp login again.');
 				if (closed) throw new Error('Telegram MCP is shutting down.');

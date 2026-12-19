@@ -1,17 +1,64 @@
-import { chmod, rename, rm, writeFile } from 'node:fs/promises';
+import { link, rename, rm, writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { createInterface } from 'node:readline/promises';
 import { Writable } from 'node:stream';
 import { StringSession } from 'telegram/sessions';
 import { configDir, inbox, makePrivateDirectory, outbox, sessionPath } from './config';
+import type { UserAuthParams } from 'telegram/client/auth';
 import { createClient } from './telegram';
+
+type LoginPrompts = Pick<UserAuthParams, 'phoneNumber' | 'phoneCode' | 'password'>;
+type RetryField = 'code' | 'password';
+
+export async function signInTelegram(
+	prompts: LoginPrompts,
+	replace: boolean,
+	signal: AbortSignal,
+	onRetry?: (field: RetryField) => void,
+) {
+	const session = new StringSession('');
+	// Signing in may migrate the connection to the phone number’s home data center.
+	const client = createClient(session, 3);
+	const disconnect = () => { void client.destroy().catch(() => undefined); };
+	signal.addEventListener('abort', disconnect, { once: true });
+	try {
+		signal.throwIfAborted();
+		await client.start({
+			...prompts,
+			onError(error) {
+				const code = (error as { errorMessage?: string }).errorMessage;
+				if (onRetry && !signal.aborted) {
+					if (code === 'PHONE_CODE_INVALID') return onRetry('code');
+					if (code === 'PASSWORD_HASH_INVALID') return onRetry('password');
+				}
+				throw error;
+			},
+		});
+		signal.throwIfAborted();
+		const saved = session.save();
+		if (!saved) throw new Error('Telegram did not return a session.');
+		await makePrivateDirectory(configDir);
+		await makePrivateDirectory(inbox);
+		await makePrivateDirectory(outbox);
+		const temp = sessionPath + '.' + randomUUID();
+		try {
+			await writeFile(temp, saved + '\n', { mode: 0o600, flag: 'wx' });
+			signal.throwIfAborted();
+			if (replace) await rename(temp, sessionPath);
+			else await link(temp, sessionPath);
+		} finally {
+			await rm(temp, { force: true });
+		}
+	} finally {
+		signal.removeEventListener('abort', disconnect);
+		await client.destroy();
+	}
+}
 
 export async function login() {
 	if (!process.stdin.isTTY || !process.stderr.isTTY) {
 		throw new Error('Login needs an interactive terminal. For Docker use -it.');
 	}
-	const session = new StringSession('');
-	const client = createClient(session);
 	let hidden = false;
 	const output = new Writable({
 		write(chunk, encoding, callback) {
@@ -26,7 +73,7 @@ export async function login() {
 	const options = { signal: interrupted.signal };
 
 	try {
-		await client.start({
+		await signInTelegram({
 			phoneNumber: async () => (await input.question('Phone number (international format): ', options)).trim(),
 			phoneCode: async () => {
 				process.stderr.write('Telegram login code: ');
@@ -48,22 +95,9 @@ export async function login() {
 					process.stderr.write('\n');
 				}
 			},
-			onError: (error) => { throw error; },
-		});
-		await makePrivateDirectory(configDir);
-		await makePrivateDirectory(inbox);
-		await makePrivateDirectory(outbox);
-		const temp = sessionPath + '.' + randomUUID();
-		try {
-			await writeFile(temp, session.save() + '\n', { mode: 0o600, flag: 'wx' });
-			await chmod(temp, 0o600);
-			await rename(temp, sessionPath);
-		} finally {
-			await rm(temp, { force: true });
-		}
+		}, true, interrupted.signal);
 		console.error('Telegram session saved.');
 	} finally {
 		input.close();
-		await client.destroy();
 	}
 }

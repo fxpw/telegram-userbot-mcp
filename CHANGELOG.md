@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Start Telegram sign-in from MCP through a one-time Russian-language browser form with password visibility and retry.
+
 - Publish to npmjs using GitHub Actions OIDC and verify the npm identity against an existing release.
 - Pause Docker builds by default until the repository enables them.
 
