@@ -1,0 +1,26 @@
+{
+  "name": "@fxpw/telegram-userbot-mcp",
+  "version": "0.1.0",
+  "description": "MCP server for a Telegram user account: chat history, search, messages and attachments",
+  "license": "MIT",
+  "repository": "github:fxpw/telegram-userbot-mcp",
+  "keywords": ["mcp", "telegram", "userbot", "mtproto", "gramjs"],
+  "engines": { "node": ">=22.12" },
+  "bin": { "telegram-userbot-mcp": "dist/cli.js" },
+  "files": ["dist", "CHANGELOG.md"],
+  "publishConfig": { "access": "public" },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "telegram": "2.26.22",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "~5.9.3"
+  }
+}
