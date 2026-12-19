@@ -2,9 +2,11 @@
 
 An MCP server for your Telegram user account. Browse chats, read and search messages, download attachments, and send text or documents. The server uses Telegram MTProto through GramJS and runs as a local stdio process, with or without Docker.
 
-## Quick start with npm
+Downloads are available on [GitHub Releases](https://github.com/fxpw/telegram-userbot-mcp/releases/latest). Choose the npm archive for Node.js, or a ready-to-load Docker image for Linux AMD64 or ARM64.
 
-Use Node.js 22.12 or newer. Create an API ID and hash at [my.telegram.org](https://my.telegram.org/apps). The examples use a POSIX shell. On Windows, the default config directory is `%USERPROFILE%\.config\telegram-userbot-mcp`.
+## Account setup
+
+At [my.telegram.org](https://my.telegram.org/apps), sign in and open **API development tools** to create a Telegram application. Put its `api_id` and `api_hash` in the local config directory.
 
 ```sh
 config_dir="$HOME/.config/telegram-userbot-mcp"
@@ -12,7 +14,16 @@ mkdir -p -m 700 "$config_dir"
 (umask 077; touch "$config_dir/.env")
 ```
 
-Add your values to `$config_dir/.env`. Environment variables take precedence, and `TELEGRAM_CONFIG_DIR` can set a different absolute config path.
+On Windows PowerShell:
+
+```powershell
+$configDir = Join-Path $HOME '.config/telegram-userbot-mcp'
+New-Item -ItemType Directory -Force $configDir | Out-Null
+if (!(Test-Path "$configDir/.env")) { New-Item -ItemType File "$configDir/.env" | Out-Null }
+notepad "$configDir/.env"
+```
+
+Add your values to the `.env` file. Environment variables take precedence, and `TELEGRAM_CONFIG_DIR` can set a different absolute config path.
 
 ```dotenv
 TELEGRAM_API_ID=your_numeric_api_id
@@ -20,10 +31,12 @@ TELEGRAM_API_HASH=your_api_hash
 TELEGRAM_ALLOW_WRITE=false
 ```
 
-Run the interactive login once. Enter your phone number, the login code Telegram sends you, and your two-step verification password if enabled.
+## Quick start with npm
+
+Install Node.js 22.12 or newer and run the interactive login once. Enter your phone number, the login code Telegram sends you, and your two-step verification password if enabled.
 
 ```sh
-package_url='https://github.com/fxpw/telegram-userbot-mcp/releases/download/v0.1.0/telegram-userbot-mcp-0.1.0.tgz'
+package_url='https://github.com/fxpw/telegram-userbot-mcp/releases/download/v0.1.1/telegram-userbot-mcp-0.1.1.tgz'
 npx --yes --package="$package_url" -- telegram-userbot-mcp login
 ```
 
@@ -31,6 +44,14 @@ Register the stdio process in your MCP client. For Codex CLI:
 
 ```sh
 codex mcp add telegram-userbot -- npx --yes --package="$package_url" -- telegram-userbot-mcp
+```
+
+On Windows PowerShell, run login and configure Codex with these commands:
+
+```powershell
+$packageUrl = 'https://github.com/fxpw/telegram-userbot-mcp/releases/download/v0.1.1/telegram-userbot-mcp-0.1.1.tgz'
+npx.cmd --yes "--package=$packageUrl" -- telegram-userbot-mcp login
+codex mcp add telegram-userbot -- cmd.exe /d /c npx --yes "--package=$packageUrl" -- telegram-userbot-mcp
 ```
 
 For clients with an `mcpServers` JSON configuration:
@@ -42,7 +63,7 @@ For clients with an `mcpServers` JSON configuration:
       "command": "npx",
       "args": [
         "--yes",
-        "--package=https://github.com/fxpw/telegram-userbot-mcp/releases/download/v0.1.0/telegram-userbot-mcp-0.1.0.tgz",
+        "--package=https://github.com/fxpw/telegram-userbot-mcp/releases/download/v0.1.1/telegram-userbot-mcp-0.1.1.tgz",
         "--",
         "telegram-userbot-mcp"
       ]
@@ -55,23 +76,44 @@ You can also install the same archive with `npm install --global "$package_url"`
 
 ## Docker
 
-Build the image from the tagged GitHub source. Use the same config directory for login and subsequent MCP runs.
+Install Docker and start its engine. Use the config directory from [Account setup](#account-setup) for login and subsequent MCP runs.
+
+On Linux, WSL or macOS, download an image built by GitHub Actions. Choose `amd64` for Intel/AMD or `arm64` for Apple Silicon and ARM machines.
 
 ```sh
-docker build -t telegram-userbot-mcp:0.1.0 \
-  'https://github.com/fxpw/telegram-userbot-mcp.git#v0.1.0'
+version=0.1.1
+arch=amd64
+image="telegram-userbot-mcp:$version"
+archive="telegram-userbot-mcp-$version-linux-$arch.tar.gz"
+release_url="https://github.com/fxpw/telegram-userbot-mcp/releases/download/v$version"
+curl -fLO "$release_url/$archive"
+docker load --input "$archive"
 
 docker run --rm -it --user "$(id -u):$(id -g)" \
-  --mount "type=bind,src=$config_dir,dst=/data" \
-  telegram-userbot-mcp:0.1.0 login
+  --mount "type=bind,src=$config_dir,dst=/data" "$image" login
 
 codex mcp add telegram-userbot -- \
   docker run --rm -i --user "$(id -u):$(id -g)" \
-  --mount "type=bind,src=$config_dir,dst=/data" \
-  telegram-userbot-mcp:0.1.0
+  --mount "type=bind,src=$config_dir,dst=/data" "$image"
+```
+
+On Windows PowerShell with Docker Desktop in Linux container mode:
+
+```powershell
+$version = '0.1.1'
+$arch = 'amd64'
+$image = "telegram-userbot-mcp:$version"
+$archive = "telegram-userbot-mcp-$version-linux-$arch.tar.gz"
+$url = "https://github.com/fxpw/telegram-userbot-mcp/releases/download/v$version/$archive"
+Invoke-WebRequest -Uri $url -OutFile $archive
+docker load --input $archive
+docker run --rm -it --mount "type=bind,src=$configDir,dst=/data" $image login
+codex mcp add telegram-userbot -- docker run --rm -i --mount "type=bind,src=$configDir,dst=/data" $image
 ```
 
 For other MCP clients, use `docker` as the command and pass the same `run` arguments, with the absolute host config path. Login uses `-it`. MCP uses `-i` and the client starts the container on demand over stdio.
+
+The [release](https://github.com/fxpw/telegram-userbot-mcp/releases/tag/v0.1.1) also includes `SHA256SUMS`. To verify a downloaded file, compare its hash using `sha256sum`, `shasum -a 256` on macOS, or `Get-FileHash -Algorithm SHA256` on Windows.
 
 ## Tools
 
@@ -93,6 +135,12 @@ Sending tools become available after you set `TELEGRAM_ALLOW_WRITE=true` and res
 
 To send a local file, place it in `files/inbox` under the config directory and pass its filename as `name`. You can also pass its base64 bytes as `data`. Downloads go to `files/outbox` and return a relative path, original name, and `download_id`. Files stay there until you remove them. In Docker, both directories are inside the host-mounted config directory.
 
+## Verify your setup
+
+Restart the MCP client after adding the server. Call `telegram_status` and check for `connected: true`, then list a few messages from Saved Messages with `{"chat_ref":"me","limit":5}`. To try sending, change `TELEGRAM_ALLOW_WRITE` to `true`, restart the MCP client, and explicitly direct the send to Saved Messages using `chat_ref: "me"`.
+
+If the server reports a missing session, run the login command again using the same config directory or Docker bind mount. If sending tools are absent, check the `.env` value and restart the MCP client. If login fails in Docker with a terminal error, check that the login command includes `-it`.
+
 ## Build from source
 
 ```sh
@@ -100,5 +148,9 @@ npm ci
 npm run typecheck
 npm pack
 ```
+
+Alternatively, run `docker build -t telegram-userbot-mcp:0.1.1 .` from the checkout.
+
+GitHub Actions typechecks and packages the CLI, builds and runs both Docker images, and publishes version tags to GitHub Releases. To release a new version, update `package.json`, `package-lock.json`, examples, and the changelog, then push a matching `v<version>` tag. To publish the same npm archive to npmjs, configure the repository Actions secret `NPM_TOKEN` with permission to publish the `@fxpw` scope. The GitHub release is available independently.
 
 The tool names and Telegram integration are based on the Workspace Telegram userbot. The standalone package owns its Telegram connection and uses a local session file.

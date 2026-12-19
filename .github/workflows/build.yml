@@ -1,0 +1,140 @@
+name: Build and release
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-telegram-userbot-mcp-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+jobs:
+  npm:
+    name: Build npm package
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Check release version
+        if: github.ref_type == 'tag'
+        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+      - name: Typecheck and package
+        run: |
+          npm ci
+          npm run typecheck
+          mkdir artifact
+          npm pack --pack-destination artifact
+          version="$(node -p "require('./package.json').version")"
+          mv "artifact/fxpw-telegram-userbot-mcp-$version.tgz" artifact/telegram-userbot-mcp.tgz
+          archive="$PWD/artifact/telegram-userbot-mcp.tgz"
+          test "$(npx --yes --package="$archive" -- telegram-userbot-mcp --version)" = "$version"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: build-npm
+          path: artifact/telegram-userbot-mcp.tgz
+          if-no-files-found: error
+
+  docker:
+    name: Build Docker image (${{ matrix.arch }})
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build and check the container
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          image="telegram-userbot-mcp:$version"
+          docker build --platform "linux/$ARCH" --tag "$image" .
+          test "$(docker run --rm --network none "$image" --version)" = "$version"
+          mkdir artifact
+          docker save "$image" | gzip -n > "artifact/telegram-userbot-mcp-linux-$ARCH.tar.gz"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: build-docker-${{ matrix.arch }}
+          path: artifact/*.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+
+  release:
+    name: Publish GitHub release
+    needs: [npm, docker]
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          pattern: build-*
+          merge-multiple: true
+          path: artifact
+      - name: Publish npm and Docker archives with checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: artifact
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "Release already exists"
+            exit 0
+          fi
+          version="${GITHUB_REF_NAME#v}"
+          mv telegram-userbot-mcp.tgz "telegram-userbot-mcp-$version.tgz"
+          mv telegram-userbot-mcp-linux-amd64.tar.gz "telegram-userbot-mcp-$version-linux-amd64.tar.gz"
+          mv telegram-userbot-mcp-linux-arm64.tar.gz "telegram-userbot-mcp-$version-linux-arm64.tar.gz"
+          sha256sum ./*.tgz ./*.tar.gz > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" ./*.tgz ./*.tar.gz SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Telegram Userbot MCP $GITHUB_REF_NAME" --generate-notes
+
+  npmjs:
+    name: Publish to npmjs
+    needs: [release]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: build-npm
+          path: artifact
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+          registry-url: https://registry.npmjs.org
+      - name: Publish the tested tarball
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [[ -z "$NODE_AUTH_TOKEN" ]]; then
+            echo "::notice::npmjs publication skipped because NPM_TOKEN is not configured."
+            exit 0
+          fi
+          archive=artifact/telegram-userbot-mcp.tgz
+          version="${GITHUB_REF_NAME#v}"
+          published_integrity="$(npm view "@fxpw/telegram-userbot-mcp@$version" dist.integrity || true)"
+          if [[ -n "$published_integrity" ]]; then
+            local_integrity="sha512-$(openssl dgst -sha512 -binary "$archive" | openssl base64 -A)"
+            test "$published_integrity" = "$local_integrity"
+            echo "This archive is already on npmjs"
+            exit 0
+          fi
+          npm publish "$archive" --access public

@@ -1,6 +1,6 @@
 {
   "name": "@fxpw/telegram-userbot-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "MCP server for a Telegram user account: chat history, search, messages and attachments",
   "license": "MIT",
   "repository": "github:fxpw/telegram-userbot-mcp",
