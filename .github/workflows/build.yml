@@ -22,7 +22,7 @@ concurrency:
 jobs:
   npm:
     name: Build npm package
-    if: inputs.release_tag == ''
+    if: github.event_name != 'workflow_dispatch' || inputs.release_tag == ''
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -53,7 +53,7 @@ jobs:
 
   docker:
     name: Build Docker image (${{ matrix.arch }})
-    if: inputs.release_tag == ''
+    if: github.event_name != 'workflow_dispatch' || inputs.release_tag == ''
     strategy:
       matrix:
         include:
@@ -159,6 +159,18 @@ jobs:
               test "$published_integrity" = "$local_integrity"
               echo "This archive is already on npmjs"
               ;;
-            404) npm publish "$archive" --access public --ignore-scripts ;;
+            404)
+              publish_log="$RUNNER_TEMP/npm-publish.log"
+              if npm publish "$archive" --access public --ignore-scripts > "$publish_log" 2>&1; then
+                cat "$publish_log"
+              else
+                cat "$publish_log"
+                if ! grep -Eq 'npm (error|ERR!) code (EOTP|E_STAGE_REQUIRED)' "$publish_log"; then
+                  exit 1
+                fi
+                npx --yes --package=npm@11.15.0 -- npm stage publish "$archive" --access public --ignore-scripts
+                echo "::notice::npmjs publication is staged and awaits maintainer approval."
+              fi
+              ;;
             *) echo "::error::npmjs version lookup returned HTTP $status."; exit 1 ;;
           esac
